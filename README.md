@@ -1,4 +1,4 @@
-# 우리의 규슈 여행 · 2026.12.14–18
+# ♡ 일본 여행 ♡ · 2026.12.14–18
 
 모바일 우선 정적 웹앱. 외부 라이브러리, API 키, 백엔드, 빌드 과정이 없습니다.
 
@@ -18,7 +18,7 @@
 - data.js: 앱이 사용하는 여행 데이터(105개 먹거리, 34개 장소, 5일 일정, 14개 교통 안내)
 - trip-data.json: 동일 데이터의 편집용 JSON. 수정 시 data.js도 `window.TRIP_DATA = ...;` 형식으로 갱신해야 합니다.
 - food-original.csv: 원본 CSV 보존
-- manifest.webmanifest, icon.svg, sw.js: 홈 화면 및 오프라인 캐시 지원. 최초 온라인 방문 필요. 업데이트 시 sw.js 캐시 이름 버전을 변경하세요.
+- manifest.webmanifest, suitcase-*.png, sw.js: 홈 화면 및 오프라인 캐시 지원. 최초 온라인 방문 필요. 업데이트 시 sw.js 캐시 이름 버전을 변경하세요.
 
 ## 사용 및 제한
 - 앱의 구글맵 버튼은 일반 검색 URL, 길찾기는 Maps Directions URL입니다. 지도 데이터 자체나 리뷰를 앱에 임베드하지 않습니다. 네트워크 필요.
