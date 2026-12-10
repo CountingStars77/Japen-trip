@@ -4,8 +4,8 @@
 
 .plan-deck {
   position: relative;
-  width: min(75vw, 270px);
-  margin: 16px auto 26px;
+  width: 100%;
+  margin: 16px auto 10px;
   isolation: isolate;
 }
 #view:has(.plan-deck) { overflow-x: clip; }
@@ -17,9 +17,8 @@
   flex-direction: column;
   gap: 5px;
   width: 100%;
-  min-height: 350px;
+  min-height: clamp(350px, 70svh, 680px);
   padding: 10px 12px 14px;
-  transform: translate(calc(var(--depth) * 5px), calc(var(--depth) * 5px));
   border: 1px solid #e8bac9;
   border-radius: 18px;
   background: #fff3f6;
@@ -35,7 +34,7 @@
 .plan-card-image {
   display: block;
   width: 100%;
-  aspect-ratio: 1 / 1;
+  height: clamp(250px, 55svh, 540px);
   border-radius: 11px;
   object-fit: cover;
   pointer-events: none;
@@ -48,7 +47,7 @@
 .plan-controls {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 14px;
   margin-bottom: 16px;
   color: #863854;

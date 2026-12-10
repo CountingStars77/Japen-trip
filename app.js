@@ -40,7 +40,7 @@ function plan() {
   const cards = planOrder.map((p, index) => {
     const expanded = planOpen && p.day === day;
     return `<button type="button" class="plan-card" data-action="open-plan" data-day="${p.day}" aria-expanded="${expanded}" aria-controls="plan-detail"
-      style="--depth:${index};--layer:${planOrder.length - index}" ${index ? 'inert aria-hidden="true"' : ''}>
+      style="--layer:${planOrder.length - index}" ${index ? 'inert aria-hidden="true"' : ''}>
       <img class="plan-card-image" src="./plan-images/day-${p.day}.webp" alt="${esc(planImages[p.day - 1])}" draggable="false">
       <span class="plan-card-meta">${p.day}일차 <span>${esc(p.date)}</span></span>
       <strong>${esc(p.title)}</strong>
@@ -52,7 +52,6 @@ function plan() {
     `<div class="plan-deck" role="group" aria-labelledby="plan-heading">${cards}</div>` +
     `<div class="plan-controls">
       <button type="button" class="btn" data-action="previous-plan" aria-label="이전 일차">‹</button>
-      <span aria-live="polite">${planOrder[0].day}일차 / ${planOrder.length}일</span>
       <button type="button" class="btn" data-action="next-plan" aria-label="다음 일차">›</button>
     </div>` +
     `<section id="plan-detail" ${plans.length ? '' : 'hidden'}>` +
