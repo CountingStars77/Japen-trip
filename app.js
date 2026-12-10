@@ -9,7 +9,7 @@ const btn=(act,label,cls='btn',extra='')=>`<button type="button" data-action="${
 function toast(s){const t=$('#toast');t.textContent=s;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,2800)}
 function activeDay(f){return day===0||f.days.includes(day)||(day===5&&f.reuse5)}
 function selected(arr,id){return arr.includes(id)}
-function stats(){ $('#savedCount').textContent=state.favorites.length;$('#doneCount').textContent=state.visited.length;$('#foodCount').textContent=D.food.length; }
+function updateSavedCount(){ $('#savedCount').textContent=state.favorites.length; }
 function renderDays(){ $('#daybar').innerHTML=[{day:0,date:'전체'},...D.plans].map(p=>`<button data-day="${p.day}" class="${day===p.day?'active':''}" aria-pressed="${day===p.day}">${p.day?p.day+'일차':'전체'}<small>${esc(p.date)}</small></button>`).join('');$('#daybar').hidden=['plan','budget','saved'].includes(tab); }
 function head(t,p){return `<div class="section-head"><h2>${esc(t)}</h2><p>${esc(p)}</p></div>`}
 function detail(k,v){return `<div><b>${esc(k)}</b>${esc(v||'미확인')}</div>`}
@@ -50,10 +50,6 @@ function plan() {
   const plans = D.plans.filter(p => planOpen && p.day === day);
   return '<h2 id="plan-heading">여행 일정</h2>' +
     `<div class="plan-deck" role="group" aria-labelledby="plan-heading">${cards}</div>` +
-    `<div class="plan-controls">
-      <button type="button" class="btn" data-action="previous-plan" aria-label="이전 일차">‹</button>
-      <button type="button" class="btn" data-action="next-plan" aria-label="다음 일차">›</button>
-    </div>` +
     `<section id="plan-detail" ${plans.length ? '' : 'hidden'}>` +
     (plans.length ? '<div class="note">시간은 일본 현지 기준이며 일정은 계획안입니다. 공항 에어라이너 12월표와 사파리 41번·복귀 5번·유후인 36번 공식 평일표를 반영했습니다. 다른 교통편은 실제 출발 시각을 확인하세요.</div>' : '') +
     plans.map(p=>`<div class="section-head spaced"><h3 id="plan-detail-heading" tabindex="-1">${p.day}일차 · ${esc(p.date)} | ${esc(p.title)}</h3><p>${esc(p.summary)}</p></div><div class="timeline">${p.items.map((it,i)=>{let id=`d${p.day}-${i}`;return `<article class="timeline-item"><div class="time">${esc(it[0])}</div><div><h3>${esc(it[1])}</h3><p>${esc(it[2])}</p><div class="actions">${a(map(it[3]),'위치 확인','btn')}${btn('check',state.checks.includes(id)?'✓ 완료':'일정 체크','btn '+(state.checks.includes(id)?'selected':''),`data-id="${id}" aria-pressed="${state.checks.includes(id)}"`)}</div></div></article>`}).join('')}</div><div class="actions spaced">${btn('day-food','이날 맛집 보기','btn primary',`data-day="${p.day}"`)}${btn('day-transport','교통편 보기','btn',`data-day="${p.day}"`)}</div>${p.day===4?'<div class="note">날씨가 좋으면 기타큐슈 대안: 모지코 레트로 → 사라쿠라산 전망대(일몰 전) → 고쿠라성. 시내 일정과 중복하지 않음. 케이블카·열차 시간 별도 확인.</div>':''}`).join('') + '</section>';
@@ -68,7 +64,7 @@ function transport(){return head('교통편 & 시간표','승차장 · 하차장
 function saved(){let list=savedType==='favorites'?state.favorites:state.visited, all=[...D.food,...D.places].filter(x=>list.includes(x.id));return head('나의 여행 목록','이 기기의 즐겨찾기와 방문 완료 기록')+`<div class="chips">${btn('saved-type','♡ 즐겨찾기 ('+state.favorites.length+')','chip '+(savedType==='favorites'?'active':''),'data-value="favorites"')}${btn('saved-type','✓ 방문 완료 ('+state.visited.length+')','chip '+(savedType==='visited'?'active':''),'data-value="visited"')}</div><div class="cards">${all.length?all.map(p=>p.id.startsWith('f')?foodCard(p):placeCard(p)).join(''):'<div class="empty">아직 저장한 장소가 없습니다. 맛집 또는 관광 탭에서 추가하세요.</div>'}</div><div class="panel spaced"><h3>기기 간 기록 옮기기</h3><p class="muted spaced">즐겨찾기·방문·경비는 자동 동기화되지 않습니다. JSON 백업으로 이동할 수 있습니다.</p><div class="actions spaced">${btn('backup','기록 백업') }<label class="btn">백업 불러오기<input id="restore" type="file" accept="application/json,.json" hidden style="display:none"></label></div></div>`}
 const cats=['식비','간식·카페','교통','입장료','쇼핑','숙박','기타'];
 function budget(){let total=state.expenses.reduce((s,x)=>s+x.amount,0),remain=state.budget-total, pct=state.budget?Math.min(100,total/state.budget*100):0;let list=state.expenses.filter(x=>expenseDay==='all'||x.day===Number(expenseDay));return head('여행 경비','2인 합산 기준 · 엔화 입력 · 원화는 사용자 설정 환율')+`<div class="panel budget-hero"><div class="split"><div><small class="muted">총 지출</small><div class="big-number">¥${fmt(total)}</div><small class="muted">약 ${fmt(Math.round(total*state.rate))}원</small></div><div><small class="muted">남은 예산</small><div class="big-number">¥${fmt(remain)}</div><small class="muted">예산 ¥${fmt(state.budget)}</small></div></div><div class="bar"><div style="width:${pct}%"></div></div><small class="muted">${state.budget?Math.round(total/state.budget*100)+'% 사용':'예산을 설정하세요'}</small></div><form id="budgetSettings" class="panel"><h3>예산 설정</h3><div class="filter-grid"><label class="field">총 예산 (엔)<input name="budget" type="number" min="0" max="100000000" step="1" required value="${state.budget}"></label><label class="field">1엔당 원화 (수동 환율)<input name="rate" type="number" min="0.01" max="1000" step="0.01" required value="${state.rate}"></label></div><button class="btn primary" type="submit">설정 저장</button><p class="muted spaced">초깃값 110,000엔·9.5원은 예시입니다. 실제 예산·환율로 수정하세요.</p></form><form id="expenseForm" class="panel"><h3>지출 추가</h3><div class="filter-grid"><label class="field">일차<select name="day">${D.plans.map(p=>opt(String(p.day),p.day+'일차 '+p.date,String(day||1))).join('')}</select></label><label class="field">분류<select name="category">${cats.map(x=>opt(x,x,'식비')).join('')}</select></label><label class="field">금액 (엔)<input name="amount" type="number" min="1" max="100000000" step="1" required placeholder="1600"></label></div><label class="field">내용<input name="name" required maxlength="100" placeholder="예: 카페 하르모"></label><button class="btn primary spaced" type="submit">지출 등록</button></form><div class="panel"><h3>날짜별 지출</h3>${D.plans.map(p=>`<div class="expense"><div>${p.day}일차 · ${esc(p.date)}</div><strong>¥${fmt(state.expenses.filter(e=>e.day===p.day).reduce((s,e)=>s+e.amount,0))}</strong></div>`).join('')}<h3 class="spaced">분류별 합계</h3>${cats.map(c=>`<div class="expense"><div>${c}</div><strong>¥${fmt(state.expenses.filter(e=>e.category===c).reduce((s,e)=>s+e.amount,0))}</strong></div>`).join('')}</div><div class="panel"><h3>지출 기록</h3><label class="field spaced">날짜<select id="expenseDay">${opt('all','전체',expenseDay)}${D.plans.map(p=>opt(String(p.day),p.day+'일차',expenseDay)).join('')}</select></label>${list.length?list.slice().reverse().map(e=>`<div class="expense"><div><strong>${esc(e.name)}</strong><div class="muted">${e.day}일차 · ${esc(e.category)}</div></div><strong>¥${fmt(e.amount)}</strong>${btn('delete-expense','삭제','btn danger',`data-id="${esc(e.id)}"`)}</div>`).join(''):'<div class="empty">기록된 지출이 없습니다.</div>'}<div class="actions">${btn('expense-export','지출 CSV 다운로드')}${btn('backup','전체 기록 백업')}</div></div>`}
-function render(){stats();renderDays();document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false')});$('#view').innerHTML=({plan,food,places,transport,budget,saved})[tab]();if(!storageOK)$('#view').insertAdjacentHTML('afterbegin','<div class="note">브라우저 저장소 사용 불가: 새로고침하면 기록이 사라질 수 있습니다.</div>')}
+function render(){updateSavedCount();renderDays();document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false')});$('#view').innerHTML=({plan,food,places,transport,budget,saved})[tab]();if(!storageOK)$('#view').insertAdjacentHTML('afterbegin','<div class="note">브라우저 저장소 사용 불가: 새로고침하면 기록이 사라질 수 있습니다.</div>')}
 function navigate(t,d){tab=t;if(d!==undefined)day=Number(d);render();window.scrollTo({top:0,behavior:'auto'})}
 function refreshFood(){if(tab==='food'&&$('#results'))$('#results').innerHTML=results()}
 function flip(k,id){let list=state[k];state[k]=list.includes(id)?list.filter(x=>x!==id):[...list,id];persist();render()}
@@ -76,12 +72,12 @@ function locate(){if(!navigator.geolocation){toast('위치 접근이 지원되�
 function download(data,name,type){let u=URL.createObjectURL(new Blob([data],{type})), el=document.createElement('a');el.href=u;el.download=name;document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function backup(){download(JSON.stringify(state,null,2),'kyushu-backup.json','application/json')}
 function restore(obj){let ids=new Set([...D.food,...D.places].map(p=>p.id)), clean={...defaults};for(let k of ['favorites','visited'])if(Array.isArray(obj[k]))clean[k]=[...new Set(obj[k].filter(x=>ids.has(x)))];if(Array.isArray(obj.checks))clean.checks=obj.checks.filter(x=>typeof x==='string'&&/^d[1-5]-\d+$/.test(x));if(obj.coords&&typeof obj.coords==='object')for(let [id,c] of Object.entries(obj.coords))if(ids.has(id)&&Array.isArray(c)&&c.length===2&&c.every(Number.isFinite)&&Math.abs(c[0])<=90&&Math.abs(c[1])<=180)clean.coords[id]=c;if(Array.isArray(obj.expenses))clean.expenses=obj.expenses.filter(e=>e&&Number.isInteger(e.amount)&&e.amount>0&&e.amount<=1e8&&Number.isInteger(e.day)&&e.day>=1&&e.day<=5&&cats.includes(e.category)&&typeof e.name==='string'&&typeof e.id==='string');if(Number.isInteger(obj.budget)&&obj.budget>=0&&obj.budget<=1e8)clean.budget=obj.budget;if(Number.isFinite(obj.rate)&&obj.rate>0&&obj.rate<=1000)clean.rate=obj.rate;state=clean;persist();render();toast('백업을 불러왔어요.')}
-function rotatePlan(previous, focusAction) {
+function rotatePlan(previous, restoreFocus) {
   if (previous) planOrder.unshift(planOrder.pop());
   else planOrder.push(planOrder.shift());
   planOpen = false;
   render();
-  if (focusAction) $(`[data-action="${focusAction}"]`).focus({preventScroll: true});
+  if (restoreFocus) $('.plan-card:first-child').focus({preventScroll: true});
 }
 
 let drag = null;
@@ -132,13 +128,16 @@ function finishPlanDrag(event) {
   });
 }
 
+document.addEventListener('keydown', event => {
+  if (sliding || !event.target.matches('.plan-card:first-child')) return;
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  event.preventDefault();
+  rotatePlan(event.key === 'ArrowLeft', true);
+});
+
 document.addEventListener('pointerup', finishPlanDrag);
 document.addEventListener('pointercancel', finishPlanDrag);
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='homeSaved'){navigate('saved');return}if(b.dataset.tab){navigate(b.dataset.tab);return}if(b.dataset.day!==undefined&&!b.dataset.action){day=Number(b.dataset.day);render();return}let id=b.dataset.id,v=b.dataset.value;switch(b.dataset.action){
-case 'previous-plan':
-case 'next-plan':
-  if (!sliding) rotatePlan(b.dataset.action === 'previous-plan', b.dataset.action);
-  break;
 case 'open-plan': {
   if (sliding) break;
   day = Number(b.dataset.day);
