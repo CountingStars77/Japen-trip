@@ -82,3 +82,19 @@ body:has(#plan-detail[hidden]) main {
   min-height: 100px;
   height: 0;
 }
+
+.food-card .card-head h3 { font-size: 22px; }
+.food-kind { color: #863854; font-size: 16px; font-weight: 700; }
+.food-menu {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff0f4;
+  color: #532c41;
+}
+.food-menu span { display: block; font-size: 12px; font-weight: 650; }
+.food-menu strong { display: block; font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
+.food-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.food-filters select { padding: 8px 4px; }
+.food-open { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.food-open input { width: 18px; height: 18px; accent-color: #863854; }
+.bottom button[data-tab="food"] span { font-variant-emoji: text; filter: grayscale(1); }
