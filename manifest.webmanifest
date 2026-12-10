@@ -6,7 +6,7 @@
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7f7f1",
-  "theme_color": "#173d35",
+  "theme_color": "#fff3eb",
   "icons": [
     {
       "src": "./suitcase-192.png",
