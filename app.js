@@ -27,10 +27,21 @@ const planDestinations = {
   5: '텐진 쇼핑 → 후쿠오카공항 → 귀국',
 };
 
+const planOrder = [...D.plans];
+const planImages = [
+  '김이 피어오르는 벳푸의 온천',
+  '오이타 사파리의 기린',
+  '유후인 긴린코 호수',
+  '후쿠오카 하카타 포트타워',
+  '해 질 무렵 텐진 거리',
+];
+
 function plan() {
-  const cards = D.plans.map(p => {
+  const cards = planOrder.map((p, index) => {
     const expanded = planOpen && p.day === day;
-    return `<button type="button" class="plan-card" data-action="open-plan" data-day="${p.day}" aria-expanded="${expanded}" aria-controls="plan-detail">
+    return `<button type="button" class="plan-card" data-action="open-plan" data-day="${p.day}" aria-expanded="${expanded}" aria-controls="plan-detail"
+      style="--depth:${index};--layer:${planOrder.length - index}" ${index ? 'inert aria-hidden="true"' : ''}>
+      <img class="plan-card-image" src="./plan-images/day-${p.day}.webp" alt="${esc(planImages[p.day - 1])}" draggable="false">
       <span class="plan-card-meta">${p.day}일차 <span>${esc(p.date)}</span></span>
       <strong>${esc(p.title)}</strong>
       <span class="plan-card-route">${esc(planDestinations[p.day] || p.summary)}</span>
@@ -39,6 +50,11 @@ function plan() {
   const plans = D.plans.filter(p => planOpen && p.day === day);
   return '<h2 id="plan-heading">여행 일정</h2>' +
     `<div class="plan-deck" role="group" aria-labelledby="plan-heading">${cards}</div>` +
+    `<div class="plan-controls">
+      <button type="button" class="btn" data-action="previous-plan" aria-label="이전 일차">‹</button>
+      <span aria-live="polite">${planOrder[0].day}일차 / ${planOrder.length}일</span>
+      <button type="button" class="btn" data-action="next-plan" aria-label="다음 일차">›</button>
+    </div>` +
     `<section id="plan-detail" ${plans.length ? '' : 'hidden'}>` +
     (plans.length ? '<div class="note">시간은 일본 현지 기준이며 일정은 계획안입니다. 공항 에어라이너 12월표와 사파리 41번·복귀 5번·유후인 36번 공식 평일표를 반영했습니다. 다른 교통편은 실제 출발 시각을 확인하세요.</div>' : '') +
     plans.map(p=>`<div class="section-head spaced"><h3 id="plan-detail-heading" tabindex="-1">${p.day}일차 · ${esc(p.date)} | ${esc(p.title)}</h3><p>${esc(p.summary)}</p></div><div class="timeline">${p.items.map((it,i)=>{let id=`d${p.day}-${i}`;return `<article class="timeline-item"><div class="time">${esc(it[0])}</div><div><h3>${esc(it[1])}</h3><p>${esc(it[2])}</p><div class="actions">${a(map(it[3]),'위치 확인','btn')}${btn('check',state.checks.includes(id)?'✓ 완료':'일정 체크','btn '+(state.checks.includes(id)?'selected':''),`data-id="${id}" aria-pressed="${state.checks.includes(id)}"`)}</div></div></article>`}).join('')}</div><div class="actions spaced">${btn('day-food','이날 맛집 보기','btn primary',`data-day="${p.day}"`)}${btn('day-transport','교통편 보기','btn',`data-day="${p.day}"`)}</div>${p.day===4?'<div class="note">날씨가 좋으면 기타큐슈 대안: 모지코 레트로 → 사라쿠라산 전망대(일몰 전) → 고쿠라성. 시내 일정과 중복하지 않음. 케이블카·열차 시간 별도 확인.</div>':''}`).join('') + '</section>';
@@ -61,7 +77,71 @@ function locate(){if(!navigator.geolocation){toast('위치 접근이 지원되�
 function download(data,name,type){let u=URL.createObjectURL(new Blob([data],{type})), el=document.createElement('a');el.href=u;el.download=name;document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function backup(){download(JSON.stringify(state,null,2),'kyushu-backup.json','application/json')}
 function restore(obj){let ids=new Set([...D.food,...D.places].map(p=>p.id)), clean={...defaults};for(let k of ['favorites','visited'])if(Array.isArray(obj[k]))clean[k]=[...new Set(obj[k].filter(x=>ids.has(x)))];if(Array.isArray(obj.checks))clean.checks=obj.checks.filter(x=>typeof x==='string'&&/^d[1-5]-\d+$/.test(x));if(obj.coords&&typeof obj.coords==='object')for(let [id,c] of Object.entries(obj.coords))if(ids.has(id)&&Array.isArray(c)&&c.length===2&&c.every(Number.isFinite)&&Math.abs(c[0])<=90&&Math.abs(c[1])<=180)clean.coords[id]=c;if(Array.isArray(obj.expenses))clean.expenses=obj.expenses.filter(e=>e&&Number.isInteger(e.amount)&&e.amount>0&&e.amount<=1e8&&Number.isInteger(e.day)&&e.day>=1&&e.day<=5&&cats.includes(e.category)&&typeof e.name==='string'&&typeof e.id==='string');if(Number.isInteger(obj.budget)&&obj.budget>=0&&obj.budget<=1e8)clean.budget=obj.budget;if(Number.isFinite(obj.rate)&&obj.rate>0&&obj.rate<=1000)clean.rate=obj.rate;state=clean;persist();render();toast('백업을 불러왔어요.')}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='homeSaved'){navigate('saved');return}if(b.dataset.tab){navigate(b.dataset.tab);return}if(b.dataset.day!==undefined&&!b.dataset.action){day=Number(b.dataset.day);render();return}let id=b.dataset.id,v=b.dataset.value;switch(b.dataset.action){case'open-plan': {
+function rotatePlan(previous, focusAction) {
+  if (previous) planOrder.unshift(planOrder.pop());
+  else planOrder.push(planOrder.shift());
+  planOpen = false;
+  render();
+  if (focusAction) $(`[data-action="${focusAction}"]`).focus({preventScroll: true});
+}
+
+let drag = null;
+let sliding = false;
+
+document.addEventListener('pointerdown', event => {
+  const card = event.target.closest('.plan-card:not([inert])');
+  if (!card || !event.isPrimary || event.button !== 0 || sliding) return;
+  drag = {card, id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false};
+});
+
+document.addEventListener('pointermove', event => {
+  if (drag?.id !== event.pointerId) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.horizontal) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+      drag = null;
+      return;
+    }
+    if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy)) return;
+    drag.horizontal = true;
+    drag.card.setPointerCapture(event.pointerId);
+  }
+  drag.card.style.transform = `translateX(${dx}px) rotate(${dx / 24}deg)`;
+});
+
+function finishPlanDrag(event) {
+  if (drag?.id !== event.pointerId) return;
+  const {card, x, horizontal} = drag;
+  drag = null;
+  if (!horizontal) return;
+  const dx = event.clientX - x;
+  const advance = event.type === 'pointerup' && Math.abs(dx) >= Math.min(70, card.offsetWidth / 4);
+  sliding = true;
+  const animation = card.animate(
+    [{transform: card.style.transform}, advance
+      ? {transform: `translateX(${Math.sign(dx) * (card.offsetWidth + 30)}px) rotate(${Math.sign(dx) * 14}deg)`, opacity: 0}
+      : {transform: 'none'}],
+    {duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180, easing: 'ease-out', fill: 'forwards'}
+  );
+  animation.finished.then(() => {
+    if (advance && card.isConnected) rotatePlan(false);
+  }).finally(() => {
+    card.style.transform = '';
+    animation.cancel();
+    sliding = false;
+  });
+}
+
+document.addEventListener('pointerup', finishPlanDrag);
+document.addEventListener('pointercancel', finishPlanDrag);
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='homeSaved'){navigate('saved');return}if(b.dataset.tab){navigate(b.dataset.tab);return}if(b.dataset.day!==undefined&&!b.dataset.action){day=Number(b.dataset.day);render();return}let id=b.dataset.id,v=b.dataset.value;switch(b.dataset.action){
+case 'previous-plan':
+case 'next-plan':
+  if (!sliding) rotatePlan(b.dataset.action === 'previous-plan', b.dataset.action);
+  break;
+case 'open-plan': {
+  if (sliding) break;
   day = Number(b.dataset.day);
   planOpen = b.getAttribute('aria-expanded') !== 'true';
   render();

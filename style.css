@@ -3,32 +3,56 @@
 [hidden]{display:none!important}
 
 .plan-deck {
-  display: grid;
-  margin: 12px 0 18px;
-}
-.plan-card {
   position: relative;
-  display: grid;
-  gap: 3px;
+  width: min(75vw, 270px);
+  margin: 16px auto 26px;
+  isolation: isolate;
+}
+#view:has(.plan-deck) { overflow-x: clip; }
+.plan-card {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   width: 100%;
-  padding: 12px 16px 25px;
+  min-height: 350px;
+  padding: 10px 12px 14px;
+  transform: translate(calc(var(--depth) * 5px), calc(var(--depth) * 5px));
   border: 1px solid #e8bac9;
-  border-radius: 16px;
+  border-radius: 18px;
   background: #fff3f6;
-  box-shadow: 0 -2px 6px #532c4112;
+  box-shadow: 0 4px 12px #532c4120;
   text-align: left;
+  touch-action: pan-y;
+  user-select: none;
 }
-.plan-card + .plan-card { margin-top: -13px; }
-.plan-card:last-child { padding-bottom: 12px; }
 .plan-card:nth-child(even) { background: #fff; }
-.plan-card[aria-expanded="true"] {
+.plan-card:first-child { position: relative; cursor: grab; }
+.plan-card:first-child:active { cursor: grabbing; }
+.plan-card[aria-expanded="true"] { border-color: #9c4264; }
+.plan-card-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 11px;
+  object-fit: cover;
+  pointer-events: none;
   background: #f6d2df;
-  border-color: #9c4264;
-  box-shadow: inset 4px 0 #9c4264;
 }
-.plan-card:focus-visible { z-index: 1; }
 .plan-card-meta { color: #863854; font-size: 13px; font-weight: 750; }
 .plan-card-meta span { margin-left: 6px; color: #75485b; font-weight: 500; }
-.plan-card strong { font-size: 16px; }
+.plan-card strong { font-size: 17px; }
 .plan-card-route { color: #75485b; font-size: 13px; }
+.plan-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  color: #863854;
+  font-weight: 700;
+}
+.plan-controls .btn { min-width: 44px; font-size: 21px; }
 #plan-detail-heading { scroll-margin-top: 16px; }
