@@ -1,7 +1,7 @@
 'use strict';
 const D=window.TRIP_DATA, $=s=>document.querySelector(s), fmt=n=>Number(n).toLocaleString('ko-KR'), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key='kyushu-trip-v1';const defaults={favorites:[],visited:[],checks:[],coords:{},expenses:[],budget:110000,rate:9.5};let stored={};try{stored=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){};let state={...defaults,...stored};let storageOK=true;function persist(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){storageOK=false;toast('저장 공간을 사용할 수 없어요. 현재 세션에만 유지됩니다.')}}
-let tab='plan', day=1, planOpen=false, filters={area:'',type:'',meal:'',openOnly:true},loc=null, locText='위치 미사용',locPending=false, expenseDay='all', savedType='favorites';let timer;
+let tab='plan', day=1, planOpen=false, filters={area:'',type:'',meal:'',tag:'',q:'',openOnly:false},loc=null, locText='위치 미사용',locPending=false, expenseDay='all', savedType='favorites';let timer;
 const tabNames={plan:'일정',food:'맛집',places:'관광',transport:'교통',budget:'경비',saved:'저장'};
 const map=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q), dir=(q,mode='walking',origin='')=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q)+'&travelmode='+mode+(origin?'&origin='+encodeURIComponent(origin):'');
 const a=(url,label,cls='btn')=>`<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
@@ -48,7 +48,7 @@ function koreanMenu(menu) {
 }
 
 function foodType(p) {
-  return /간식|카페|디저트|산도|고구마튀김|타코야끼|마트|시장/.test(p.category) &&
+  return /간식|카페|디저트|산도|고구마튀김|타코야끼|마트|시장|베이커리|기념품|포장/.test(p.category) &&
     !/식사|점심|저녁/.test(p.category) ? '간식' : '밥';
 }
 
@@ -84,7 +84,7 @@ function foodIsOpen(p, {minute, weekday}) {
   );
 }
 
-function foodCard(p){let d=dist(p),exact=!!state.coords[p.id];return `<article class="card food-card" data-food-id="${esc(p.id)}"><div class="card-head"><div><h3>${esc(p.name)}</h3><div class="area">${esc(p.area)} · ${esc(p.jp)}</div></div>${heart(p)}</div><p class="food-kind">${foodType(p)} · ${foodMeals(p).join(" · ") || "식사 시간 미확인"}</p><div><span class="badge dim">${esc(p.tags)}</span>${day===5&&p.reuse5?'<span class="badge warm">기존 후보 재사용</span>':''}${Number.isFinite(d)?`<span class="badge warm">${exact?'입력 좌표':'지역 기준 약'} ${d<1?Math.round(d*1000)+'m':d.toFixed(1)+'km'}</span>`:''}</div><div class="food-menu"><span>추천 메뉴</span><strong>${esc(koreanMenu(p.menu))}</strong></div><div class="details">${detail('예상 가격 (엔)',p.price)}${detail('영업시간 (기존 정보)',p.hours)}${detail('웨이팅 (예상)',p.wait)}${detail('일차',p.days.join(' · '))}</div>${p.note?`<p class="muted">${esc(p.note)}</p>`:''}<details><summary>정보 상태 · 좌표 직접 입력</summary><p class="muted spaced">${esc(p.status)}. 기본 거리는 매장 좌표가 아닌 지역 대표점입니다.</p><div class="filter-grid"><label class="field">위도<input inputmode="decimal" type="number" step="any" min="-90" max="90" id="lat-${p.id}" value="${exact?state.coords[p.id][0]:''}" placeholder="33.59"></label><label class="field">경도<input inputmode="decimal" type="number" step="any" min="-180" max="180" id="lng-${p.id}" value="${exact?state.coords[p.id][1]:''}" placeholder="130.40"></label></div>${btn('coord','좌표 저장','btn',`data-id="${p.id}"`)} ${exact?btn('coord-clear','초기화','btn',`data-id="${p.id}"`):''}</details>${toggleButtons(p)}</article>`}
+function foodCard(p){let d=dist(p),exact=!!state.coords[p.id];return `<article class="card food-card" data-food-id="${esc(p.id)}"><div class="card-head"><div><h3>${esc(p.name)}</h3><div class="area">${esc(p.area)} · ${esc(p.jp)}</div></div>${heart(p)}</div><p class="food-kind">${foodType(p)} · ${foodMeals(p).join(" · ") || "식사 시간 미확인"}</p><div><span class="badge dim">${esc(p.tags)}</span>${day===5&&p.reuse5?'<span class="badge warm">기존 후보 재사용</span>':''}${Number.isFinite(d)?`<span class="badge warm">${exact?'입력 좌표':'지역 기준 약'} ${d<1?Math.round(d*1000)+'m':d.toFixed(1)+'km'}</span>`:''}</div><div class="food-menu"><span>추천 메뉴</span><strong>${esc(koreanMenu(p.menu))}</strong></div><div class="details">${detail('예상 가격 (엔)',p.price)}${detail('영업시간 (기존 정보)',p.hours)}${detail('웨이팅 (예상)',p.wait)}${detail('일차',p.days.join(' · '))}</div>${p.note?`<p class="muted">${esc(p.note)}</p>`:''}${p.reservation?a(p.reservation,'공식 예약 안내','source'):''}<details><summary>정보 상태 · 좌표 직접 입력</summary><p class="muted spaced">${esc(p.status)}. 기본 거리는 매장 좌표가 아닌 지역 대표점입니다.</p><div class="filter-grid"><label class="field">위도<input inputmode="decimal" type="number" step="any" min="-90" max="90" id="lat-${p.id}" value="${exact?state.coords[p.id][0]:''}" placeholder="33.59"></label><label class="field">경도<input inputmode="decimal" type="number" step="any" min="-180" max="180" id="lng-${p.id}" value="${exact?state.coords[p.id][1]:''}" placeholder="130.40"></label></div>${btn('coord','좌표 저장','btn',`data-id="${p.id}"`)} ${exact?btn('coord-clear','초기화','btn',`data-id="${p.id}"`):''}</details>${toggleButtons(p)}</article>`}
 function placeCard(p){return `<article class="card"><div class="card-head"><div><h3>${esc(p.name)}</h3><div class="area">${esc(p.category)} · ${p.days.map(x=>x+'일차').join(' / ')}</div></div>${heart(p)}</div><div class="details">${detail('운영시간',p.hours)}${detail('입장료·비용',p.price)}</div><p>${esc(p.note)}</p>${p.name==='우미타마고 수족관'?a('https://www.umitamago.jp/price-kr/','공식 요금표','source'):''}${p.source?a(p.source,'공식·참고 안내','source'):'<small>공식 정보 미확인</small>'}${toggleButtons(p)}</article>`}
 const planDestinations = {
   1: '오이타공항 → 벳푸 지옥온천 → 간나와 온천거리',
@@ -119,7 +119,7 @@ function plan() {
     `<div class="plan-deck" role="group" aria-labelledby="plan-heading">${cards}</div>` +
     `<section id="plan-detail" ${plans.length ? '' : 'hidden'}>` +
     (plans.length ? '<div class="note">시간은 일본 현지 기준이며 일정은 계획안입니다. 공항 에어라이너 12월표와 사파리 41번·복귀 5번·유후인 36번 공식 평일표를 반영했습니다. 다른 교통편은 실제 출발 시각을 확인하세요.</div>' : '') +
-    plans.map(p=>`<div class="section-head spaced"><h3 id="plan-detail-heading" tabindex="-1">${p.day}일차 · ${esc(p.date)} | ${esc(p.title)}</h3><p>${esc(p.summary)}</p></div><div class="timeline">${p.items.map((it,i)=>{let id=`d${p.day}-${i}`;return `<article class="timeline-item"><div class="time">${esc(it[0])}</div><div><h3>${esc(it[1])}</h3><p>${esc(it[2])}</p><div class="actions">${a(map(it[3]),'위치 확인','btn')}${btn('check',state.checks.includes(id)?'✓ 완료':'일정 체크','btn '+(state.checks.includes(id)?'selected':''),`data-id="${id}" aria-pressed="${state.checks.includes(id)}"`)}</div></div></article>`}).join('')}</div><div class="actions spaced">${btn('day-food','이날 맛집 보기','btn primary',`data-day="${p.day}"`)}${btn('day-transport','교통편 보기','btn',`data-day="${p.day}"`)}</div>${p.day===4?'<div class="note">날씨가 좋으면 기타큐슈 대안: 모지코 레트로 → 사라쿠라산 전망대(일몰 전) → 고쿠라성. 시내 일정과 중복하지 않음. 케이블카·열차 시간 별도 확인.</div>':''}`).join('') + '</section>';
+    plans.map(p=>`<div class="section-head spaced"><h3 id="plan-detail-heading" tabindex="-1">${p.day}일차 · ${esc(p.date)} | ${esc(p.title)}</h3><p>${esc(p.summary)}</p></div><div class="timeline">${p.items.map((it,i)=>{let id=`d${p.day}-${i}`;return `<article class="timeline-item"><div class="time">${esc(it[0])}</div><div><h3>${esc(it[1])}</h3><p>${esc(it[2])}</p><div class="actions">${a(map(it[3]),'위치 확인','btn')}${btn('check',state.checks.includes(id)?'✓ 완료':'일정 체크','btn '+(state.checks.includes(id)?'selected':''),`data-id="${id}" aria-pressed="${state.checks.includes(id)}"`)}</div></div></article>`}).join('')}</div><div class="actions spaced">${btn('day-food','이날 맛집 보기','btn primary',`data-day="${p.day}"`)}${btn('day-transport','교통편 보기','btn',`data-day="${p.day}"`)}</div>${''}`).join('') + '</section>';
 }
 function opt(v,label,sel){return `<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(label)}</option>`}
 
@@ -128,10 +128,10 @@ function filterOptions() {
   if (!areas.includes(filters.area)) filters.area = '';
   const options = (values, selected) => values.map(value => opt(value,value,selected)).join('');
   return `<div class="panel">
-    <div class="filter-grid food-filters">
+    <label class="field">메뉴·가게 검색<input id="foodSearch" type="search" value="${esc(filters.q)}" placeholder="산도, 타코야끼, 고구마, 스테이크, 토리몬"></label><div class="filter-grid food-filters">
       <label class="field">지역<select id="areaFilter">${opt('','전체 지역',filters.area)}${options(areas,filters.area)}</select></label>
       <label class="field">종류<select id="typeFilter">${opt('','전체 종류',filters.type)}${options(['밥','간식'],filters.type)}</select></label>
-      <label class="field">먹는 시간<select id="mealFilter">${opt('','전체 시간',filters.meal)}${options(mealTimes.map(([name]) => name),filters.meal)}</select></label>
+      <label class="field">테마<select id="tagFilter">${opt('','전체 테마',filters.tag)}${options(['한국인 추천','현지인픽','대중픽','지역특색','커피','디저트','베이커리','숙소 포장','포장 간식','한국 반입용 간식','예약 추천','가성비','포장마차'],filters.tag)}</select></label><label class="field">먹는 시간<select id="mealFilter">${opt('','전체 시간',filters.meal)}${options(mealTimes.map(([name]) => name),filters.meal)}</select></label>
     </div>
     <label class="food-open"><input type="checkbox" id="foodOpenFilter" ${filters.openOnly ? 'checked' : ''}> 일본 현지 기준 지금 영업하는 곳만</label>
     <p class="muted">등록된 영업시간 기준이에요. 영업시간이 불분명한 곳은 제외됩니다.</p>
@@ -150,6 +150,8 @@ function results() {
     (!filters.area || p.area === filters.area) &&
     (!filters.type || foodType(p) === filters.type) &&
     (!filters.meal || foodMeals(p).includes(filters.meal)) &&
+    (!filters.tag || (filters.tag==='지역특색'? /지역특색|향토/.test(p.tags): filters.tag==='현지인픽'? /현지인|현지식/.test(p.tags): filters.tag==='대중픽'? /대중픽|고평점/.test(p.tags): filters.tag==='예약 추천'? /예약 권장|예약 추천/.test(p.tags+' '+p.wait): [p.tags,p.category,p.menu].join(' ').includes(filters.tag))) &&
+    (!filters.q || filters.q.trim().toLowerCase().split(/\s+/).every(q=>[p.name,p.jp,p.menu,p.area,p.category,p.tags,p.note].join(' ').toLowerCase().includes(q))) &&
     (!filters.openOnly || foodIsOpen(p,now)));
   places.sort((a,b) => favorite(b) - favorite(a) || (loc ? dist(a) - dist(b) || 0 : 0));
   const empty = filters.openOnly ? '지금 영업하는 곳이 없어요. 다른 조건을 선택하거나 영업 중 필터를 꺼 보세요.' : '조건에 맞는 맛집이 없어요.';
@@ -159,7 +161,7 @@ function results() {
 function food() {
   return '<h2 class="section-head">맛집</h2>' + filterOptions() + `<div id="results">${results()}</div>`;
 }
-function places(){return head('관광지 & 쇼핑','입장료 · 영업시간 · 지도 · 방문 기록')+`<div class="note">시설별 임시 휴무·요금은 공식 페이지를 확인하세요. 쇼핑 장소 및 선택 관광지는 계획 후보입니다.</div><div class="cards">${D.places.filter(activeDay).map(placeCard).join('')}</div>`}
+function places(){return head('관광지 & 쇼핑','입장료 · 영업시간 · 지도 · 방문 기록')+`<div class="note">시설별 임시 휴무·요금은 공식 페이지를 확인하세요. 쇼핑 장소는 계획 후보입니다.</div><div class="cards">${D.places.filter(activeDay).map(placeCard).join('')}</div>`}
 function transport(){return head('교통편 & 시간표','승차장 · 하차장 · 노선 · 공식 확인 링크')+`<div class="note">실제 시각은 공항 2026년 12월표 및 카메노이버스 2026년 3월 개정 평일표에 근거합니다. 그 외에는 소요시간 또는 계획안입니다. 실시간 운행·좌석은 공식 사이트에서 확인하세요.</div><div class="cards">${D.transport.filter(p=>day===0||p.day===day).map(p=>`<article class="card"><div><span class="badge">${p.day}일차</span><h3>${esc(p.title)}</h3></div><div class="menu">${esc(p.route)}</div><div class="details">${detail('승차 위치',p.board)}${detail('하차 위치',p.alight)}</div><div class="panel" style="margin:0;background:#f5f8f4;box-shadow:none"><small>시각 / 소요</small><p><strong>${esc(p.time)}</strong></p></div><p class="muted">${esc(p.note)}</p><div class="actions">${a(map(p.board),'승차장')}${a(map(p.alight),'하차장')}${a(dir(p.alight,'transit',p.board),'대중교통','btn primary')}</div>${a(p.source,'공식 안내·시간표','source')}${p.pdf?a(p.pdf,'12월 공항 PDF 시간표','source'):''}</article>`).join('')}</div>`}
 function saved(){let list=savedType==='favorites'?state.favorites:state.visited, all=[...D.food,...D.places].filter(x=>list.includes(x.id));return head('나의 여행 목록','이 기기의 즐겨찾기와 방문 완료 기록')+`<div class="chips">${btn('saved-type','♡ 즐겨찾기 ('+state.favorites.length+')','chip '+(savedType==='favorites'?'active':''),'data-value="favorites"')}${btn('saved-type','✓ 방문 완료 ('+state.visited.length+')','chip '+(savedType==='visited'?'active':''),'data-value="visited"')}</div><div class="cards">${all.length?all.map(p=>p.id.startsWith('f')?foodCard(p):placeCard(p)).join(''):'<div class="empty">아직 저장한 장소가 없습니다. 맛집 또는 관광 탭에서 추가하세요.</div>'}</div><div class="panel spaced"><h3>기기 간 기록 옮기기</h3><p class="muted spaced">즐겨찾기·방문·경비는 자동 동기화되지 않습니다. JSON 백업으로 이동할 수 있습니다.</p><div class="actions spaced">${btn('backup','기록 백업') }<label class="btn">백업 불러오기<input id="restore" type="file" accept="application/json,.json" hidden style="display:none"></label></div></div>`}
 const cats=['식비','간식·카페','교통','입장료','쇼핑','숙박','기타'];
@@ -252,8 +254,9 @@ case 'open-plan': {
   }
   break;
 }case'favorite':flip('favorites',id);break;case'visit':flip('visited',id);break;case'check':flip('checks',id);break;case'day-food':navigate('food',b.dataset.day);break;case'day-transport':navigate('transport',b.dataset.day);break;case'locate':locate();break;case'saved-type':savedType=v;render();break;case'coord':{let a=$('#lat-'+id),o=$('#lng-'+id);if(!a.value||!o.value||!a.checkValidity()||!o.checkValidity()){toast('유효한 위도와 경도를 입력하세요.');break}state.coords[id]=[Number(a.value),Number(o.value)];persist();render();toast('좌표 저장 완료');break}case'coord-clear':delete state.coords[id];persist();render();break;case'delete-expense':if(confirm('이 지출을 삭제할까요?')){state.expenses=state.expenses.filter(e=>e.id!==id);persist();render()}break;case'backup':backup();break;case'expense-export':{const cell=s=>'"'+String(s).replace(/"/g,'""')+'"';download('\uFEFF'+[['일차','분류','내용','엔'],...state.expenses.map(e=>[e.day,e.category,e.name,e.amount])].map(r=>r.map(cell).join(',')).join('\r\n'),'kyushu-expenses.csv','text/csv;charset=utf-8');break}}});
+document.addEventListener('input',e=>{if(e.target.id==='foodSearch'){filters.q=e.target.value;refreshFood();}});
 document.addEventListener('change',async e=>{
-  const foodFilter = {areaFilter:'area',typeFilter:'type',mealFilter:'meal'}[e.target.id];
+  const foodFilter = {areaFilter:'area',typeFilter:'type',mealFilter:'meal',tagFilter:'tag'}[e.target.id];
   if (foodFilter) {
     filters[foodFilter] = e.target.value;
     refreshFood();
